@@ -102,7 +102,7 @@ keyBox.TextColor3 = Color3.new(1, 1, 1)
 keyBox.PlaceholderText = "Paste the key from the app"
 keyBox.PlaceholderColor3 = Color3.fromRGB(190, 180, 185)
 keyBox.Text = ""
-keyBox.TextSize = 13
+keyBox.TextSize = 11
 keyBox.Font = Enum.Font.Gotham
 keyBox.ClearTextOnFocus = false
 keyBox.ZIndex = 3
@@ -137,10 +137,31 @@ status.Parent = card
 local unlocked = false
 submit.MouseButton1Click:Connect(function()
     local key = string.upper(keyBox.Text):gsub("^%s+", ""):gsub("%s+$", "")
-    local expiry, token = key:match("^KEY%-(%d+)%-(%x+)$")
-    expiry = tonumber(expiry)
-    if expiry and token and #token == 32 then
-        if os.time() < expiry then
+    local payload = key:match("^KEY%-BR([0-9A-Z]+)$")
+    local expiryMinute = nil
+    if payload and #payload == 8 then
+        local value = 0
+        local valid = true
+        for i = 1, 5 do
+            local digit = string.byte(payload, i)
+            local n
+            if digit >= 48 and digit <= 57 then n = digit - 48
+            elseif digit >= 65 and digit <= 90 then n = digit - 65 + 10
+            else valid = false; break end
+            value = value * 36 + n
+        end
+        if valid then expiryMinute = value end
+    end
+    -- Continue accepting the previous long key format until its expiry.
+    local oldExpiry, oldToken = key:match("^KEY%-(%d+)%-(%x+)$")
+    if oldExpiry and oldToken and #oldToken == 32 then
+        if os.time() < tonumber(oldExpiry) then
+            unlocked = true
+        else
+            status.Text = "This key has expired. Generate a new one."
+        end
+    elseif expiryMinute then
+        if math.floor(os.time() / 60) < expiryMinute then
             unlocked = true
         else
             status.Text = "This key has expired. Generate a new one."
