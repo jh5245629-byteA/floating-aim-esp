@@ -9,65 +9,130 @@ local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui")
 local FOV = 50
 
--- Key input: checks format only. The public script can be bypassed.
+-- Key screen: local expiry check only, not secure authentication.
 local oldKeyScreen = playerGui:FindFirstChild("FloatingAimESPKey")
 if oldKeyScreen then oldKeyScreen:Destroy() end
 local keyGui = Instance.new("ScreenGui")
 keyGui.Name = "FloatingAimESPKey"
 keyGui.ResetOnSpawn = false
+keyGui.IgnoreGuiInset = true
 keyGui.Parent = playerGui
+
+local backdrop = Instance.new("Frame")
+backdrop.Size = UDim2.fromScale(1, 1)
+backdrop.BackgroundColor3 = Color3.fromRGB(8, 5, 10)
+backdrop.BackgroundTransparency = 0.35
+backdrop.BorderSizePixel = 0
+backdrop.Parent = keyGui
+
 local card = Instance.new("Frame")
 card.AnchorPoint = Vector2.new(0.5, 0.5)
 card.Position = UDim2.fromScale(0.5, 0.5)
-card.Size = UDim2.new(0.9, 0, 0, 190)
-card.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+card.Size = UDim2.new(0.90, 0, 0.88, 0)
+card.BackgroundColor3 = Color3.fromRGB(23, 12, 19)
+card.BorderSizePixel = 0
+card.ClipsDescendants = true
 card.Parent = keyGui
 local limit = Instance.new("UISizeConstraint")
-limit.MaxSize = Vector2.new(360, 190)
+limit.MaxSize = Vector2.new(370, 300)
 limit.Parent = card
 local cardCorner = Instance.new("UICorner")
+cardCorner.CornerRadius = UDim.new(0, 14)
 cardCorner.Parent = card
+local border = Instance.new("UIStroke")
+border.Color = Color3.fromRGB(208, 34, 51)
+border.Thickness = 2
+border.Parent = card
+
+-- The executor must support both functions to display the local image.
+local picture = Instance.new("ImageLabel")
+picture.Name = "KeyScreenPhoto"
+picture.Size = UDim2.fromScale(1, 1)
+picture.BackgroundTransparency = 1
+picture.ImageTransparency = 0.48
+picture.ScaleType = Enum.ScaleType.Crop
+picture.ZIndex = 1
+picture.Parent = card
+task.spawn(function()
+    pcall(function()
+        if type(writefile) ~= "function" or type(getcustomasset) ~= "function" then return end
+        local url = "https://raw.githubusercontent.com/jh5245629-byteA/floating-aim-esp/refs/heads/main/key-photo.jpg"
+        local data = game:HttpGet(url)
+        if type(data) ~= "string" or #data == 0 then return end
+        local path = "floating-aim-esp-key-photo.jpg"
+        writefile(path, data)
+        local asset = getcustomasset(path)
+        if keyGui.Parent and type(asset) == "string" and asset ~= "" then picture.Image = asset end
+    end)
+end)
+local shade = Instance.new("Frame")
+shade.Size = UDim2.fromScale(1, 1)
+shade.BackgroundColor3 = Color3.fromRGB(12, 5, 9)
+shade.BackgroundTransparency = 0.4
+shade.BorderSizePixel = 0
+shade.ZIndex = 2
+shade.Parent = card
+
 local heading = Instance.new("TextLabel")
-heading.Size = UDim2.new(1, -20, 0, 32)
-heading.Position = UDim2.fromOffset(10, 10)
+heading.Size = UDim2.new(1, -24, 0.13, 0)
+heading.Position = UDim2.new(0, 12, 0.08, 0)
 heading.BackgroundTransparency = 1
-heading.Text = "Enter your key"
-heading.TextColor3 = Color3.new(1, 1, 1)
-heading.TextSize = 19
+heading.Text = "SCRIPT FROM THE AIR"
+heading.TextColor3 = Color3.fromRGB(255, 255, 255)
+heading.TextScaled = true
 heading.Font = Enum.Font.GothamBold
+heading.ZIndex = 3
 heading.Parent = card
+local keyHeading = Instance.new("TextLabel")
+keyHeading.Size = UDim2.new(1, -24, 0.12, 0)
+keyHeading.Position = UDim2.new(0, 12, 0.23, 0)
+keyHeading.BackgroundTransparency = 1
+keyHeading.Text = "KEY"
+keyHeading.TextColor3 = Color3.fromRGB(255, 48, 61)
+keyHeading.TextScaled = true
+keyHeading.Font = Enum.Font.GothamBlack
+keyHeading.ZIndex = 3
+keyHeading.Parent = card
 local keyBox = Instance.new("TextBox")
-keyBox.Size = UDim2.new(1, -24, 0, 44)
-keyBox.Position = UDim2.fromOffset(12, 50)
-keyBox.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+keyBox.Size = UDim2.new(1, -32, 0.16, 0)
+keyBox.Position = UDim2.new(0, 16, 0.41, 0)
+keyBox.BackgroundColor3 = Color3.fromRGB(32, 27, 32)
+keyBox.BackgroundTransparency = 0.08
 keyBox.TextColor3 = Color3.new(1, 1, 1)
 keyBox.PlaceholderText = "Paste the key from the app"
-keyBox.PlaceholderColor3 = Color3.fromRGB(190, 190, 190)
+keyBox.PlaceholderColor3 = Color3.fromRGB(190, 180, 185)
 keyBox.Text = ""
-keyBox.TextSize = 14
+keyBox.TextSize = 13
+keyBox.Font = Enum.Font.Gotham
 keyBox.ClearTextOnFocus = false
+keyBox.ZIndex = 3
 keyBox.Parent = card
 local inputCorner = Instance.new("UICorner")
+inputCorner.CornerRadius = UDim.new(0, 8)
 inputCorner.Parent = keyBox
 local submit = Instance.new("TextButton")
-submit.Size = UDim2.new(1, -24, 0, 40)
-submit.Position = UDim2.fromOffset(12, 101)
-submit.BackgroundColor3 = Color3.fromRGB(35, 140, 75)
+submit.Size = UDim2.new(1, -32, 0.16, 0)
+submit.Position = UDim2.new(0, 16, 0.61, 0)
+submit.BackgroundColor3 = Color3.fromRGB(195, 30, 47)
 submit.TextColor3 = Color3.new(1, 1, 1)
-submit.Text = "Unlock"
+submit.Text = "UNLOCK"
 submit.TextSize = 16
 submit.Font = Enum.Font.GothamBold
+submit.ZIndex = 3
 submit.Parent = card
 local submitCorner = Instance.new("UICorner")
+submitCorner.CornerRadius = UDim.new(0, 8)
 submitCorner.Parent = submit
 local status = Instance.new("TextLabel")
-status.Size = UDim2.new(1, -24, 0, 32)
-status.Position = UDim2.fromOffset(12, 148)
+status.Size = UDim2.new(1, -32, 0.16, 0)
+status.Position = UDim2.new(0, 16, 0.80, 0)
 status.BackgroundTransparency = 1
 status.Text = ""
-status.TextColor3 = Color3.fromRGB(255, 125, 125)
+status.TextColor3 = Color3.fromRGB(255, 135, 140)
 status.TextSize = 13
 status.TextWrapped = true
+status.Font = Enum.Font.Gotham
+status.ZIndex = 3
 status.Parent = card
 local unlocked = false
 submit.MouseButton1Click:Connect(function()
